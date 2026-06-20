@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Segmentation Concept Cards — MedImg · PyTorch · Theory</title>
+<style>
+  :root{
+    --bg1:#e9f1fc; --bg2:#f4f8fd; --panel:#ffffff; --ink:#16263d; --muted:#5b7088;
+    --line:#d4e1f1; --accent:#2563eb; --accent-soft:#dbe9ff;
+    --code-bg:#eff5fd; --code-ink:#173a63; --code-line:#cfe0f5;
+    --g-i:#15803d; --g-b:#d9f5e3; --y-i:#9a5b00; --y-b:#fdeecb; --b-i:#1d4ed8; --b-b:#d9e6ff;
+    --q-i:#6d28d9; --q-b:#efe7fe; --q-line:#d6c4f8; --story:#0e7490;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(1100px 560px at 78% -8%,#dcebff 0,var(--bg1) 42%,var(--bg2) 100%);
+    color:var(--ink);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;
+    display:flex;flex-direction:column;align-items:center;min-height:100%;padding:20px 16px 96px;
+  }
+  .top{width:100%;max-width:920px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+  .top h1{font-size:16px;margin:0;font-weight:680;letter-spacing:.2px}
+  .top .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .counter{color:var(--accent);font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;white-space:nowrap}
+
+  .filters{width:100%;max-width:920px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .filters.tiers{margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
+        padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:.12s}
+  .chip:hover{border-color:var(--accent)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip.layer.on{background:#0f2c52;border-color:#0f2c52}
+  select.cat{margin-left:auto;border:1px solid var(--line);background:#fff;color:var(--ink);
+             border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:600;cursor:pointer;max-width:240px}
+
+  .bar{width:100%;max-width:920px;height:4px;background:#dce7f5;border-radius:4px;overflow:hidden;margin-bottom:16px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7aa6ff);width:0;transition:width .25s}
+
+  .card{
+    width:100%;max-width:920px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:22px 26px 24px;box-shadow:0 14px 40px rgba(37,99,235,.12),0 2px 8px rgba(20,40,70,.05);
+    animation:fade .22s ease;
+  }
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .cat{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+  .spacer{flex:1}
+  .tier{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px}
+  .t-g{color:var(--g-i);background:var(--g-b)} .t-y{color:var(--y-i);background:var(--y-b)} .t-b{color:var(--b-i);background:var(--b-b)}
+  .star{font-size:11px;color:#c98a00;font-weight:700}
+
+  .card h2{font:620 23px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;margin:12px 0 3px;color:#0f2c52;letter-spacing:-.3px}
+  .anchor{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);margin-bottom:14px;word-break:break-all}
+  .anchor b{color:var(--accent);font-weight:600}
+
+  pre{margin:0 0 14px;background:var(--code-bg);border:1px solid var(--code-line);border-left:3px solid var(--accent);
+      border-radius:10px;padding:13px 15px;overflow-x:auto}
+  pre.tl-g{border-left-color:var(--g-i)} pre.tl-y{border-left-color:var(--y-i)} pre.tl-b{border-left-color:var(--b-i)}
+  pre code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--code-ink);white-space:pre}
+
+  .walk{margin:6px 0 2px;border:1px solid #cfeaf0;background:#f2fbfd;border-radius:12px;padding:12px 14px}
+  .walk .lbl{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--story);margin-bottom:8px}
+  .wline{display:flex;flex-wrap:wrap;gap:6px 12px;padding:8px 0;border-bottom:1px dashed #d4e6ea;align-items:flex-start}
+  .wline:last-child{border-bottom:0;padding-bottom:0}
+  .wcode{flex:0 1 270px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--code-ink);
+         background:#fff;border:1px solid var(--code-line);padding:3px 8px;border-radius:6px;white-space:pre-wrap;word-break:break-word}
+  .wsay{flex:1 1 260px;color:#2a4254;font-size:13.5px;line-height:1.55}
+  .wsay::before{content:'›';color:var(--story);font-weight:800;margin-right:7px}
+
+  .desc{margin:14px 0 0}
+  .desc .lbl{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--accent);margin-bottom:5px}
+  .desc p{margin:0}
+  .em,.desc .em,.answer .em{color:#0d2a4f;font-weight:680}
+  code.inl{background:var(--accent-soft);padding:1px 6px;border-radius:5px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#173a63;white-space:normal}
+
+  .quiz{margin-top:18px;background:var(--q-b);border:1px solid var(--q-line);border-radius:12px;padding:15px 17px}
+  .quiz .lbl{color:var(--q-i);font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;margin-bottom:7px}
+  .quiz .qtext{font-weight:560;color:#27184a}
+  .reveal{margin-top:12px;background:#fff;color:var(--q-i);border:1px solid var(--q-line);
+          padding:7px 14px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:700}
+  .reveal:hover{background:#f6f0ff}
+  .answer{margin-top:11px;padding:11px 14px;border-left:3px solid var(--q-i);background:#fbf9ff;border-radius:8px;display:none;color:#33255c}
+  .answer.show{display:block}
+
+  .nav{position:fixed;bottom:0;left:0;right:0;background:rgba(244,248,253,.9);backdrop-filter:blur(10px);
+       border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:18px;padding:11px}
+  .nav button{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:9px;
+              padding:9px 18px;font-size:13.5px;font-weight:650;cursor:pointer}
+  .nav button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .nav button:disabled{opacity:.4;cursor:default}
+  .pos{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;min-width:120px;text-align:center}
+  .hint{color:var(--muted);font-size:11px;text-align:center;margin-top:8px}
+  kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>Segmentation Concept Cards</h1>
+      <div class="sub">Atomic granularity · 🩻 Medical Imaging · 🔥 PyTorch · 🧠 DL Theory · read each line like a story</div>
+    </div>
+    <div class="counter" id="counter">1 / 47</div>
+  </div>
+
+  <div class="filters">
+    <button class="chip layer on" data-layer="all">All layers</button>
+    <button class="chip layer" data-layer="mi">🩻 MedImg</button>
+    <button class="chip layer" data-layer="pt">🔥 PyTorch</button>
+    <button class="chip layer" data-layer="th">🧠 Theory</button>
+    <select class="cat" id="catSel"><option value="all">All categories</option></select>
+  </div>
+  <div class="filters tiers">
+    <button class="chip on" data-tier="all">All tiers</button>
+    <button class="chip" data-tier="g">🟢 Fundamental</button>
+    <button class="chip" data-tier="y">🟡 Important</button>
+    <button class="chip" data-tier="b">🔵 Advanced</button>
+  </div>
+  <div class="bar"><i id="barFill"></i></div>
+
+  <div id="stage"></div>
+
+  <div class="nav">
+    <button id="prev">◀ Prev</button>
+    <div class="pos" id="pos">1 / 47</div>
+    <button id="next">Next ▶</button>
+  </div>
+  <div class="hint">Filter by layer / category / tier · <kbd>←</kbd> <kbd>→</kbd> to move · <kbd>R</kbd> reveals the answer</div>
+
+<script>
+// tier: g=🟢 Fundamental, y=🟡 Important, b=🔵 Advanced ; star=⭐ used in this project
+// lines: [codeFragment, plain-English story] — narrate the snippet line by line
+const MI_CARDS = [
+  { cat:'Image Formats', tier:'g', star:true, concept:'nrrd.read() → (data, header)', anchor:'generate_pixel_error_maps.py · data, header = nrrd.read(path)',
+    code:`data, header = nrrd.read(path)`,
+    lines:[
+      [`data, header = nrrd.read(path)`,`Hey NRRD — open this file and hand me back TWO things, not one.`],
+      [`data`,`The first is the raw voxel cube — a NumPy array of intensities (or labels).`],
+      [`header`,`The second is the metadata dict: spacing, orientation, origin, encoding. Lose it and the volume floats in space with no scale.`]],
+    desc:`A medical volume isn't just numbers — <code class="inl">nrrd.read</code> returns the array <span class="em">and</span> a header that anchors it in physical (mm) space.`,
+    q:`<code class="inl">np.load</code> gives you only an array. What does the NRRD <span class="em">header</span> carry that a raw <code class="inl">.npy</code> throws away?`,
+    a:`Spatial metadata — <code class="inl">space directions</code> (spacing + orientation) and <code class="inl">space origin</code>. Without it Slicer can't place or scale the volume.` },
+
+  { cat:'Image Formats', tier:'y', star:true, concept:'space directions / space origin', anchor:`generate_pixel_error_maps.py · header['space directions'] / ['space origin']`,
+    code:`header['space directions']   # 3x3, voxel -> world\nheader['space origin']       # (x,y,z) of voxel[0,0,0]`,
+    lines:[
+      [`header['space directions']`,`A 3x3 matrix — each row is a direction vector whose LENGTH is the voxel size (mm) along that axis.`],
+      [`header['space origin']`,`The world coordinate (x,y,z) of the very first voxel — it pins the cube to the patient.`]],
+    desc:`Together they map voxel index to millimetre world position. Copy them onto your prediction or it won't overlay the scan.`,
+    q:`Your predicted mask shows up <span class="em">shifted and the wrong size</span> in Slicer. Which two header fields did you forget to copy?`,
+    a:`<code class="inl">space directions</code> (scale + orientation) and <code class="inl">space origin</code> (position). Without them the mask defaults to 1mm-iso at origin 0.` },
+
+  { cat:'Preprocessing', tier:'g', star:true, concept:'np.save / np.load (cache)', anchor:'all scripts · if cache_path.exists(): return np.load(...)',
+    code:`if cache_path.exists():\n    return np.load(cache_path)\nnp.save(cache_path, processed)`,
+    lines:[
+      [`if cache_path.exists():`,`Before any slow work, check — did I already preprocess this patient?`],
+      [`return np.load(cache_path)`,`If yes, just load the finished array off disk and skip everything.`],
+      [`np.save(cache_path, processed)`,`If no, do the resize + normalize ONCE, then save it so next run is instant.`]],
+    desc:`Preprocess once, reuse forever. The <code class="inl">.npy</code> cache turns minutes of resize + interpolate into a millisecond load.`,
+    q:`Why cache as <code class="inl">.npy</code> instead of re-reading the <code class="inl">.nrrd</code> and resizing every epoch?`,
+    a:`Resizing 3D volumes (spline interpolation) is expensive. The cache stores the already-(128,128,64) float32 array — load it directly, no recompute.` },
+
+  { cat:'Preprocessing', tier:'g', star:true, concept:'scipy.ndimage.zoom(order=…)', anchor:'all scripts · zoom(image, factors, order=1)',
+    code:`factors = [128/H, 128/W, 64/D]\nimg = zoom(image, factors, order=1)`,
+    lines:[
+      [`factors = [128/H, 128/W, 64/D]`,`Work out how much to stretch/shrink each axis to hit the target (128,128,64).`],
+      [`zoom(image, factors,`,`Hey SciPy — resample this volume by those per-axis factors…`],
+      [`order=1)`,`…using smooth linear interpolation (order 1), because intensities are continuous.`]],
+    desc:`<code class="inl">zoom</code> resamples a 3D array by any factor. <span class="em">order</span> picks the interpolation — and it's life-or-death for masks (next card).`,
+    q:`Compute the zoom factors to take a <code class="inl">(91,110,123)</code> volume to <code class="inl">(128,128,64)</code>.`,
+    a:`<code class="inl">[128/91, 128/110, 64/123]</code> ≈ <code class="inl">[1.41, 1.16, 0.52]</code> — upsample H/W, downsample depth.` },
+
+  { cat:'Preprocessing', tier:'y', star:true, concept:'order=0 for masks, order≥1 for images', anchor:'all scripts · zoom(mask, factors, order=0)',
+    code:`img  = zoom(image, factors, order=1)  # smooth\nmask = zoom(mask,  factors, order=0)  # nearest`,
+    lines:[
+      [`zoom(image, ..., order=1)`,`Images: blend neighbouring voxels — smooth, no staircase.`],
+      [`zoom(mask, ..., order=0)`,`Masks: copy the NEAREST voxel's label, never average. Class stays an exact integer.`],
+      [`# why?`,`Averaging label 1 and label 3 would invent a "2" — a totally different organ. Nearest-neighbour refuses to lie.`]],
+    desc:`The single most important preprocessing rule: <span class="em">order=0 (nearest) for label masks</span>, order≥1 for images. Interpolating labels fabricates classes.`,
+    q:`You resize a mask with <code class="inl">order=1</code>. Between a class-1 and class-3 voxel, what label appears — and why is it wrong?`,
+    a:`A fake <span class="em">"2"</span> (the average). Class 2 is a different structure entirely — the mask now claims tissue that was never there.` },
+
+  { cat:'Preprocessing', tier:'g', star:true, concept:'min-max normalization', anchor:'all scripts · (img - min) / (max - min + 1e-8)',
+    code:`img = (img - img.min()) / (img.max() - img.min() + 1e-8)`,
+    lines:[
+      [`(img - img.min())`,`Slide the darkest voxel down to 0 by subtracting the minimum.`],
+      [`/ (img.max() - img.min()`,`Then divide by the full intensity range to squash the brightest toward 1.`],
+      [`+ 1e-8)`,`Add a hair so a flat, all-equal volume (range 0) doesn't divide by zero.`]],
+    desc:`Rescales every scan into [0,1] so the network sees comparable intensities across patients/scanners. <code class="inl">1e-8</code> is the divide-by-zero guard.`,
+    q:`Why per-sample min-max instead of one global scale — and what's the <code class="inl">1e-8</code> doing?`,
+    a:`Each scan has different brightness; per-sample normalization removes that. <code class="inl">1e-8</code> stops <code class="inl">0/0</code> when a volume is constant.` },
+
+  { cat:'Preprocessing', tier:'g', star:true, concept:'TARGET_SHAPE = (128,128,64)', anchor:'all scripts · resize every volume to (128,128,64)',
+    code:`TARGET_SHAPE = (128, 128, 64)   # H, W, D`,
+    lines:[
+      [`TARGET_SHAPE = (128, 128, 64)`,`Every patient, whatever their native size, gets squeezed to this exact cube…`],
+      [`# H, W, D`,`…128 tall, 128 wide, 64 slices deep — fixed so they can be batched together.`],
+      [`# why 64 deep?`,`Depth is downsampled hardest to fit batch=2 on a V100 — higher res OOMs.`]],
+    desc:`A fixed input size lets variable-sized scans stack into one batch tensor. <span class="em">64</span> in depth is the GPU-memory compromise.`,
+    q:`Why must every volume share one shape before the DataLoader, and why is depth only 64?`,
+    a:`Tensors in a batch must match shape to stack. Depth=64 keeps batch=2 within V100 memory — larger crashes with OOM.` },
+
+  { cat:'Orientation', tier:'g', star:true, concept:'HWD vs (N,C,D,H,W)', anchor:'all scripts · numpy HWD vs Conv3d (N,C,D,H,W)',
+    code:`numpy/NRRD : (H, W, D)\nConv3d wants: (N, C, D, H, W)`,
+    lines:[
+      [`numpy/NRRD : (H, W, D)`,`Your data on disk is height, width, depth — depth LAST.`],
+      [`Conv3d wants: (N, C, D, H, W)`,`PyTorch wants batch, channel, then depth FIRST of the spatial axes.`],
+      [`# the gap`,`So every script must add two axes (N, C) and move D to the front before the model can touch it.`]],
+    desc:`The whole data pipeline exists to bridge NumPy's <span class="em">HWD</span> to PyTorch's <span class="em">(N,C,D,H,W)</span>. Mismatch it and convolutions blur the wrong axes.`,
+    q:`What two dimensions are missing from <code class="inl">(H,W,D)</code> before it can enter a <code class="inl">Conv3d</code>, and where do they go?`,
+    a:`Batch <span class="em">N</span> and channel <span class="em">C</span>, both prepended: <code class="inl">(N, C, D, H, W)</code>. Then depth is permuted to the front.` },
+
+  { cat:'Orientation', tier:'y', star:true, concept:'.permute(0, 3, 1, 2)', anchor:'unet3d_advanced.py · permute during data loading',
+    code:`x = x.unsqueeze(0)          # (C, H, W, D)\nx = x.permute(0, 3, 1, 2)   # (C, D, H, W)`,
+    lines:[
+      [`x.unsqueeze(0)`,`First bolt a channel axis onto the front: (1, H, W, D).`],
+      [`x.permute(0, 3, 1, 2)`,`Now reshuffle: keep axis 0, pull axis 3 (depth) to the front of the spatial trio…`],
+      [`# result (C, D, H, W)`,`…leaving channel, depth, height, width — exactly what Conv3d reads.`]],
+    desc:`<code class="inl">permute</code> reorders axes without copying values. This HWD->DHW move happens in <span class="em">every</span> training script's loader.`,
+    q:`<code class="inl">permute(0,3,1,2)</code> on <code class="inl">(1,128,128,64)</code> gives what shape — and which original axis became the new depth?`,
+    a:`<code class="inl">(1, 64, 128, 128)</code>. Old axis 3 (the 64-deep dimension) moved to position 1 as depth.` },
+
+  { cat:'Metrics', tier:'y', star:true, concept:'foreground-only Dice (skip class 0)', anchor:'generate_pixel_error_maps.py · for c in range(1, NUM_CLASSES)',
+    code:`for c in range(1, NUM_CLASSES):   # 1,2,3 — skip 0`,
+    lines:[
+      [`for c in range(1,`,`Loop over the foreground classes only…`],
+      [`NUM_CLASSES):`,`…1, 2, 3 — and deliberately START at 1.`],
+      [`# skip 0`,`Background (class 0) is ~83% of voxels and trivially correct — counting it would flatter every model.`]],
+    desc:`Dice is averaged over classes 1–3 <span class="em">only</span>. Including background (the easy 83%) inflates the score and hides real errors.`,
+    q:`If you included class 0 in Mean Dice, why would a model that totally misses the pulmonary artery still look great?`,
+    a:`Background Dice is ~0.99 and dominates the average. The tiny PA class barely moves the mean — its failure is masked.` },
+
+  { cat:'Metrics', tier:'g', star:true, concept:'Dice coefficient', anchor:'generate_pixel_error_maps.py · 2*(p&t).sum()/(p.sum()+t.sum())',
+    code:`p = (pred == c); t = (truth == c)\ndice = 2*(p & t).sum() / (p.sum() + t.sum() + 1e-8)`,
+    lines:[
+      [`p = (pred==c); t = (truth==c)`,`Make two boolean masks: where I predicted class c, and where it truly is c.`],
+      [`2*(p & t).sum()`,`Count the voxels where BOTH agree (overlap), times two.`],
+      [`/ (p.sum() + t.sum() + 1e-8)`,`Divide by how much each side claimed in total. Perfect overlap -> 1, none -> 0.`]],
+    desc:`Dice = <span class="em">2·overlap / (predicted + actual)</span> — the harmonic mean of precision and recall. Can't cheat by being good at only one.`,
+    q:`A model predicts class 3 everywhere it exists <span class="em">plus</span> lots of extra. High recall — why isn't Dice high too?`,
+    a:`The extra false positives swell <code class="inl">p.sum()</code> (precision drops). Dice is a harmonic mean — one weak side drags it down.` },
+
+  { cat:'Metrics', tier:'y', star:true, concept:'Mean Foreground Dice', anchor:'all scripts · np.mean of class 1,2,3 Dice',
+    code:`mean_fg = np.mean([dice_c1, dice_c2, dice_c3])`,
+    lines:[
+      [`np.mean([`,`Take the three foreground Dice scores…`],
+      [`dice_c1, dice_c2, dice_c3`,`…aorta, chambers, pulmonary artery…`],
+      [`])`,`…and average them with equal weight. This ONE number ranks all 6 models.`]],
+    desc:`The headline metric: macro-average of class 1–3 Dice. Script1 ensemble <span class="em">0.9142</span> vs Vanilla <span class="em">0.8931</span> — same number, fair compare.`,
+    q:`It's a <span class="em">macro</span> average (per-class then mean), not micro (pool all voxels). Why is macro fairer to the pulmonary artery?`,
+    a:`Macro gives the tiny PA class equal weight to the big aorta. Micro would let large structures dominate and bury PA performance.` },
+
+  { cat:'Error Maps', tier:'b', star:true, concept:'7-code confusion map', anchor:'generate_pixel_error_maps.py · TN/TP/FP/FN/MC codes',
+    code:`pcm[(pred==0)&(truth==0)] = 0          # TN\npcm[(pred==truth)&(truth>0)] = truth   # TP 1/2/3\npcm[(pred>0)&(truth==0)] = 4            # FP\npcm[(pred==0)&(truth>0)] = 5            # FN\npcm[(pred!=truth)&(pred>0)&(truth>0)]=6 # MC`,
+    lines:[
+      [`(pred==0)&(truth==0) -> 0`,`Both say background -> True Negative, code 0.`],
+      [`(pred==truth)&(truth>0) -> truth`,`Both agree on a foreground class -> write the class itself (1/2/3) as the code.`],
+      [`-> 4  (FP)`,`Predicted tissue over real background -> False Positive (hallucination).`],
+      [`-> 5  (FN)`,`Predicted background over real tissue -> False Negative (missed it).`],
+      [`-> 6  (MC)`,`Both foreground but DIFFERENT classes -> Misclassification — the dangerous one.`]],
+    desc:`Every voxel gets one of 7 mutually-exclusive codes. <span class="em">MC (6)</span> is clinically worst: a real structure wearing the wrong label.`,
+    q:`Why is the clever line <code class="inl">pcm[...] = truth</code> better than three hardcoded TP lines?`,
+    a:`It writes 1/2/3 in one shot using the GT value AS the code — generalises to any class count, no per-class repetition.` },
+
+  { cat:'Export', tier:'g', star:true, concept:'softmax → argmax', anchor:'all scripts · argmax(softmax(logits), dim=1)',
+    code:`probs = F.softmax(logits, dim=1)    # (N,4,D,H,W)\npred  = torch.argmax(probs, dim=1)  # (N,D,H,W)`,
+    lines:[
+      [`F.softmax(logits, dim=1)`,`Turn the 4 raw class scores at each voxel into probabilities that sum to 1…`],
+      [`# dim=1`,`…normalising ACROSS the class axis, not across space.`],
+      [`torch.argmax(probs, dim=1)`,`Then pick the winning class index per voxel — the channel axis collapses away.`]],
+    desc:`The decode step: logits -> probabilities (softmax) -> hard label map (argmax). Both act on <span class="em">dim=1</span>, the class dimension.`,
+    q:`After <code class="inl">argmax(dim=1)</code> on a <code class="inl">(1,4,64,128,128)</code> tensor, what's the output shape?`,
+    a:`<code class="inl">(1, 64, 128, 128)</code> — the size-4 class channel is collapsed to a single integer label per voxel.` },
+
+  { cat:'Export', tier:'b', star:true, concept:'copy.deepcopy(header) for export', anchor:'generate_pixel_error_maps.py · copy.deepcopy(original_header)',
+    code:`new_header = copy.deepcopy(original_header)\nnew_header['type'] = 'short'\nnew_header['encoding'] = 'gzip'`,
+    lines:[
+      [`copy.deepcopy(original_header)`,`Clone the ORIGINAL scan's header completely, so edits don't mutate the source dict.`],
+      [`new_header['type'] = 'short'`,`Declare the output as int16 — labels are 0–6, no need for floats.`],
+      [`new_header['encoding'] = 'gzip'`,`Compress: label maps are mostly zeros, so gzip shrinks them 10–50x.`]],
+    desc:`Deep-copying the header carries <code class="inl">space directions</code> + <code class="inl">origin</code> onto the prediction, so it overlays the scan perfectly in Slicer.`,
+    q:`Why <code class="inl">deepcopy</code> the header instead of editing the original in place?`,
+    a:`In-place edits would corrupt the source volume's metadata for any later use. The deep copy isolates your <code class="inl">type</code>/<code class="inl">encoding</code> changes.` },
+];
+
+const PT_CARDS = [
+  { cat:'Modules', tier:'g', star:true, concept:'nn.Module + forward()', anchor:'unet3d_advanced.py · class ResSEUNet3D(nn.Module)',
+    code:`class ResSEUNet3D(nn.Module):\n    def forward(self, x):\n        ...\n        return logits`,
+    lines:[
+      [`class ResSEUNet3D(nn.Module):`,`Hey PyTorch — this is a network. Inherit all the machinery (params, .train/.eval, .to(device)).`],
+      [`def forward(self, x):`,`Here's the recipe for pushing input x through the layers.`],
+      [`return logits`,`Calling model(x) secretly calls this forward — never call .forward() yourself.`]],
+    desc:`Every model subclasses <code class="inl">nn.Module</code> and defines <code class="inl">forward()</code>. <code class="inl">model(x)</code> dispatches to it (plus hooks).`,
+    q:`Why call <code class="inl">model(x)</code> rather than <code class="inl">model.forward(x)</code> directly?`,
+    a:`<code class="inl">__call__</code> runs registered hooks (and autograd/AMP bookkeeping) around <code class="inl">forward</code>. Calling forward directly skips them.` },
+
+  { cat:'Modules', tier:'g', star:true, concept:'self.training (deep-sup gate)', anchor:'unet3d_advanced.py · if self.training: return aux outputs',
+    code:`if self.training:\n    return main, aux2, aux3, aux4\nreturn main`,
+    lines:[
+      [`if self.training:`,`Am I in train mode (model.train() was called)?`],
+      [`return main, aux2, aux3, aux4`,`If yes, also hand back the deep-supervision side outputs for extra loss signal.`],
+      [`return main`,`If I'm in eval mode, just the final prediction — the aux heads are useless at inference.`]],
+    desc:`<code class="inl">model.train()</code>/<code class="inl">model.eval()</code> flip <code class="inl">self.training</code>, which gates dropout, BatchNorm stats, AND whether deep-supervision outputs are returned.`,
+    q:`You forgot <code class="inl">model.eval()</code> before inference. Name two things that silently misbehave.`,
+    a:`Dropout stays ON (noisy preds) and BatchNorm keeps updating/using batch stats — plus the model returns aux tuples your eval code doesn't expect.` },
+
+  { cat:'Modules', tier:'g', star:true, concept:'torch.no_grad()', anchor:'all scripts · with torch.no_grad(): validation/inference',
+    code:`with torch.no_grad():\n    preds = model(inputs)`,
+    lines:[
+      [`with torch.no_grad():`,`Hey PyTorch — inside this block, don't build the autograd graph. I won't be calling backward.`],
+      [`preds = model(inputs)`,`Run the forward pass leaner: no saved activations, less memory, faster.`]],
+    desc:`Wraps validation/inference/EMA. Skipping gradient bookkeeping frees memory and speeds the forward pass — you only need grads to train.`,
+    q:`What breaks if you wrap your <span class="em">training</span> forward pass in <code class="inl">no_grad()</code>?`,
+    a:`No graph is built, so <code class="inl">loss.backward()</code> has nothing to differentiate — gradients are <span class="em">None</span> and the model never learns.` },
+
+  { cat:'Conv & Pool', tier:'g', star:true, concept:'Conv3d(kernel=3, padding=1)', anchor:'all scripts · nn.Conv3d(in, out, 3, padding=1, bias=False)',
+    code:`nn.Conv3d(in_ch, out_ch, kernel_size=3, padding=1, bias=False)`,
+    lines:[
+      [`nn.Conv3d(in_ch, out_ch,`,`Slide a learnable 3D filter over the volume, mapping in_ch maps to out_ch maps.`],
+      [`kernel_size=3, padding=1,`,`A 3x3x3 cube; padding=1 keeps D,H,W the same size in and out ("same" conv).`],
+      [`bias=False)`,`No bias — the InstanceNorm right after has its own shift, so a bias here is redundant.`]],
+    desc:`The workhorse layer. <code class="inl">kernel=3, padding=1</code> preserves spatial size; stacking small 3³ kernels is cheaper than one big kernel.`,
+    q:`Why does <code class="inl">padding=1</code> with a 3x3x3 kernel keep the volume the same size?`,
+    a:`A 3-kernel shrinks each axis by 2; padding 1 voxel on every side adds those 2 back. Output D,H,W = input D,H,W.` },
+
+  { cat:'Normalization', tier:'y', star:true, concept:'InstanceNorm3d(affine=True)', anchor:'unet3d_advanced.py · nn.InstanceNorm3d(c, affine=True)',
+    code:`nn.InstanceNorm3d(out_ch, affine=True)`,
+    lines:[
+      [`nn.InstanceNorm3d(out_ch,`,`Normalize each sample's each channel on its own, across D,H,W.`],
+      [`affine=True)`,`Then re-scale/shift with learnable gamma & beta, so the net can undo it if unhelpful.`]],
+    desc:`Per-sample normalization — <span class="em">batch-size independent</span>, the right call at batch=2 where BatchNorm's stats are too noisy.`,
+    q:`Why InstanceNorm and not BatchNorm here, given <code class="inl">batch_size=2</code>?`,
+    a:`BatchNorm needs a big batch for stable mean/var; at 2 the stats are noisy. InstanceNorm computes per-sample — batch size doesn't matter.` },
+
+  { cat:'Architecture', tier:'b', star:true, concept:'Squeeze-and-Excitation block', anchor:'unet3d_advanced.py · AdaptiveAvgPool3d -> Linear -> Sigmoid',
+    code:`s = self.pool(x).flatten(1)      # squeeze: (N,C)\ns = self.fc2(F.relu(self.fc1(s)))\ns = torch.sigmoid(s).view(N,C,1,1,1)\nout = x * s                       # recalibrate`,
+    lines:[
+      [`s = self.pool(x)`,`Squeeze: average each channel's whole volume to ONE number — "how active is this channel?"`],
+      [`self.fc2(F.relu(self.fc1(s)))`,`Excite: two FC layers learn which channels should co-fire (squeeze to C/r, expand back).`],
+      [`torch.sigmoid(s)`,`Turn those into 0–1 importance gates.`],
+      [`out = x * s`,`Multiply every channel by its gate — amplify useful features, mute the rest.`]],
+    desc:`Channel attention (the "SE" in ResSEUNet). It learns a per-channel importance weight — Script4's edge over plain ResUNet.`,
+    q:`What does the <span class="em">squeeze</span> (global average pool) summarise, and why pool before the FC layers?`,
+    a:`It collapses each channel's spatial volume to one scalar — a global "activity" descriptor. The FCs then weigh channels, not pixels, keeping SE cheap.` },
+
+  { cat:'Architecture', tier:'y', star:true, concept:'residual block + 1x1 shortcut', anchor:'unet3d_advanced.py · out = act(conv(x) + shortcut(x))',
+    code:`identity = self.shortcut(x)   # 1x1 conv if ch differ\nout = self.conv_block(x)\nout = self.act(out + identity)`,
+    lines:[
+      [`identity = self.shortcut(x)`,`Keep a copy of the input — pass it through a 1x1 conv only if channel counts differ.`],
+      [`out = self.conv_block(x)`,`Do the real conv -> norm -> act work.`],
+      [`self.act(out + identity)`,`ADD the shortcut back, then activate. The net learns the change, not the whole mapping.`]],
+    desc:`The residual <span class="em">F(x)+x</span> gives gradients a direct path to early layers. The 1x1 conv only exists to match channel counts for the add.`,
+    q:`Why is a <code class="inl">1x1</code> conv needed on the shortcut when in/out channels differ?`,
+    a:`You can only add tensors of equal channel count. The 1x1 conv projects <code class="inl">in_ch -> out_ch</code> without touching spatial size, so the add is legal.` },
+
+  { cat:'Architecture', tier:'g', star:true, concept:'skip connection (torch.cat dim=1)', anchor:'unet3d_advanced.py · torch.cat([up, skip], dim=1)',
+    code:`x = self.upconv(x)\nx = torch.cat([x, skip], dim=1)   # channels stack`,
+    lines:[
+      [`x = self.upconv(x)`,`Upsample the decoder feature back up a level.`],
+      [`torch.cat([x, skip],`,`Glue the matching encoder feature beside it…`],
+      [`dim=1)`,`…along the CHANNEL axis, doubling channels. The next conv decides what to keep.`]],
+    desc:`U-Net's signature move: concatenate encoder detail into the decoder so fine boundaries survive the bottleneck. Concatenate on <span class="em">dim=1</span>.`,
+    q:`The bottleneck loses spatial detail. How do skip connections bring boundaries back?`,
+    a:`They carry high-resolution encoder features straight across to the decoder; concatenated, the decoder reuses exact edge locations the bottleneck blurred.` },
+
+  { cat:'Loss', tier:'y', star:true, concept:'soft Dice loss', anchor:'all scripts · 1 - 2*(p*t)/(p+t)',
+    code:`p = F.softmax(logits, 1)\nt = F.one_hot(target, 4).permute(0,4,1,2,3)\ndice = (2*(p*t).sum() + s) / (p.sum() + t.sum() + s)\nreturn 1 - dice`,
+    lines:[
+      [`p = F.softmax(logits, 1)`,`Use soft PROBABILITIES, not hard argmax — so gradients can flow.`],
+      [`t = F.one_hot(target,4)...`,`One-hot the target into per-class channels to line up with p.`],
+      [`2*(p*t).sum()/(p.sum()+t.sum())`,`Soft overlap over soft totals — the differentiable Dice.`],
+      [`return 1 - dice`,`Loss = 1 − Dice, so minimising loss maximises overlap.`]],
+    desc:`<span class="em">Soft</span> Dice swaps argmax for softmax so it's differentiable. Directly optimises the eval metric and shrugs off class imbalance.`,
+    q:`Why must Dice <span class="em">loss</span> use softmax probabilities instead of the argmax label map?`,
+    a:`<code class="inl">argmax</code> is non-differentiable — no gradient. Soft probabilities let <code class="inl">backward()</code> push every voxel toward the right class.` },
+
+  { cat:'Loss', tier:'b', star:true, concept:'Focal Tversky (α=0.7, β=0.3, γ=0.75)', anchor:'unet3d_advanced.py · FocalTverskyLoss',
+    code:`TI = (TP + s) / (TP + 0.7*FN + 0.3*FP + s)\nloss = (1 - TI) ** 0.75`,
+    lines:[
+      [`TI = TP/(TP + 0.7*FN + 0.3*FP)`,`Tversky index: weight missed tissue (FN) at 0.7, false alarms (FP) at only 0.3.`],
+      [`0.7*FN`,`Penalize FN harder — missing real cardiac tissue is the costlier error.`],
+      [`(1 - TI) ** 0.75`,`Raise to gamma<1: hard, low-TI voxels keep strong gradient; easy ones fade.`]],
+    desc:`Tversky lets you tune the FN/FP tradeoff (α>β = "don't miss tissue"); the focal <span class="em">γ=0.75</span> exponent concentrates training on hard voxels.`,
+    q:`<code class="inl">α=0.7, β=0.3</code> — is the loss more afraid of false negatives or false positives, and why clinically?`,
+    a:`False <span class="em">negatives</span> (α is bigger). Missing real cardiac tissue is more dangerous than slightly over-segmenting, so it's penalized more.` },
+
+  { cat:'Loss', tier:'y', star:true, concept:'Combined loss 0.4/0.4/0.2', anchor:'all scripts · 0.4*Dice + 0.4*Tversky + 0.2*CE',
+    code:`loss = 0.4*dice + 0.4*focal_tversky + 0.2*ce`,
+    lines:[
+      [`0.4*dice`,`Dice handles class imbalance via overlap.`],
+      [`0.4*focal_tversky`,`Tversky steers the FN/FP balance and focuses on hard voxels.`],
+      [`0.2*ce`,`Cross-entropy adds a stable per-voxel gradient and calibration — the regularizer.`]],
+    desc:`No single loss is enough. The blend gives overlap optimisation (Dice) + recall control (Tversky) + stable gradients (CE).`,
+    q:`Dice loss alone can collapse to degenerate solutions. What does the <code class="inl">0.2*CE</code> term contribute?`,
+    a:`A stable per-voxel gradient even when overlap is zero — it keeps training from collapsing onto the majority class and calibrates probabilities.` },
+
+  { cat:'Optimization', tier:'y', star:true, concept:'AdamW(lr=1e-4, wd=1e-5)', anchor:'all scripts · optim.AdamW(model.parameters(), ...)',
+    code:`optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-5)`,
+    lines:[
+      [`optim.AdamW(`,`Adam with adaptive per-parameter step sizes…`],
+      [`lr=1e-4,`,`…a safe base step for the Adam family on this task…`],
+      [`weight_decay=1e-5)`,`…plus DECOUPLED weight decay that pulls weights toward 0 to fight overfitting.`]],
+    desc:`AdamW fixes plain Adam's bug of folding weight decay into the gradient — it applies decay straight to the weights, improving generalisation.`,
+    q:`What's the one thing AdamW does differently from Adam, and why does it matter?`,
+    a:`It <span class="em">decouples</span> weight decay from the adaptive gradient update (applies it directly to weights). Adam's coupled version regularizes incorrectly.` },
+
+  { cat:'Optimization', tier:'y', star:true, concept:'warmup → cosine (SequentialLR)', anchor:'unet3d_advanced.py · LinearLR -> CosineAnnealingLR, milestones=[50]',
+    code:`warm = LinearLR(opt, start_factor=0.01, total_iters=50)\ncos  = CosineAnnealingLR(opt, T_max=..., eta_min=1e-7)\nsched = SequentialLR(opt, [warm, cos], milestones=[50])`,
+    lines:[
+      [`LinearLR(0.01, total_iters=50)`,`Ramp LR from 1% up to full over the first 50 epochs — gentle start.`],
+      [`CosineAnnealingLR(eta_min=1e-7)`,`Then glide LR down a cosine curve to almost zero.`],
+      [`SequentialLR(..., [50])`,`Run warmup first, switch to cosine exactly at epoch 50.`]],
+    desc:`Warmup tames the huge early gradients from random init; cosine then explores broadly, then fine-tunes as LR decays. No early stopping — it needs the full curve.`,
+    q:`Why ramp the LR up for 50 epochs instead of starting at full <code class="inl">1e-4</code>?`,
+    a:`Random initial weights produce large, noisy gradients; a high LR then can diverge. Warmup keeps early steps small until things stabilise.` },
+
+  { cat:'Mixed Precision', tier:'b', star:true, concept:'autocast + GradScaler', anchor:'all scripts · amp.autocast / GradScaler',
+    code:`with autocast():\n    loss = criterion(model(x), y)\nscaler.scale(loss).backward()\nscaler.step(opt); scaler.update()`,
+    lines:[
+      [`with autocast():`,`Run the forward + loss in FP16 where it's safe — half the memory, faster on V100 tensor cores.`],
+      [`scaler.scale(loss).backward()`,`Multiply loss up first, so tiny FP16 gradients don't underflow to zero.`],
+      [`scaler.step(opt); scaler.update()`,`Step only if no inf/NaN, then adapt the scale factor for next time.`]],
+    desc:`Mixed precision: FP16 forward for speed/memory, FP32 master weights, and a <span class="em">GradScaler</span> so small gradients survive FP16.`,
+    q:`Why scale the loss UP before <code class="inl">backward()</code> in FP16?`,
+    a:`FP16 can't represent very small gradients — they underflow to 0. Scaling the loss lifts gradients into FP16's range; the scaler unscales before the step.` },
+
+  { cat:'Mixed Precision', tier:'y', star:true, concept:'unscale → clip_grad_norm_(12)', anchor:'all scripts · scaler.unscale_ then clip_grad_norm_',
+    code:`scaler.unscale_(opt)\nclip_grad_norm_(model.parameters(), max_norm=12.0)`,
+    lines:[
+      [`scaler.unscale_(opt)`,`First divide the gradients back to TRUE scale (undo the loss scaling).`],
+      [`clip_grad_norm_(..., 12.0)`,`Now clip: if the total gradient norm tops 12, shrink it. Prevents exploding-gradient blowups.`]],
+    desc:`Order is everything: <span class="em">unscale before clip</span>. Clip on scaled grads and you'd threshold the wrong magnitude. 12 is generous — only kills extreme spikes.`,
+    q:`What goes wrong if you call <code class="inl">clip_grad_norm_</code> BEFORE <code class="inl">scaler.unscale_</code>?`,
+    a:`You'd clip the loss-scaled gradients (e.g. 65536x too big), so the <code class="inl">max_norm=12</code> threshold is meaningless — effectively no clipping.` },
+
+  { cat:'EMA', tier:'b', star:true, concept:'EMA shadow weights (decay 0.999)', anchor:'unet3d_advanced.py · ModelEMA, shadow = 0.999*shadow + 0.001*param',
+    code:`shadow = decay*shadow + (1-decay)*param   # decay=0.999`,
+    lines:[
+      [`shadow =`,`Keep a second, smoothed copy of every weight…`],
+      [`decay*shadow`,`…that mostly remembers its old self (99.9%)…`],
+      [`+ (1-decay)*param`,`…nudged 0.1% toward the live weight after each step. Eval uses THIS copy.`]],
+    desc:`EMA averages the weight trajectory into a "shadow" model that sits in a flatter minimum — it generalises better than the raw, noisy final weights, for free.`,
+    q:`The shadow weights are never directly trained. Why do they usually beat the real model at eval?`,
+    a:`Averaging over the trajectory cancels mini-batch noise and lands in a <span class="em">flatter</span> minimum — less sensitive to the val distribution, so it generalises better.` },
+
+  { cat:'TTA', tier:'b', star:true, concept:'8-way flip TTA', anchor:'all scripts · TTA_FLIP_DIMS = [None,[2],[3],[4],[2,3],[2,4],[3,4],[2,3,4]]',
+    code:`for dims in TTA_FLIP_DIMS:\n    out = model(torch.flip(x, dims)) if dims else model(x)\n    acc += F.softmax(out,1).flip(dims)\npred = (acc/8).argmax(1)`,
+    lines:[
+      [`for dims in TTA_FLIP_DIMS:`,`Run the input 8 times — once unflipped, once per axis-flip combination.`],
+      [`model(torch.flip(x, dims))`,`Flip the volume, predict on it.`],
+      [`F.softmax(out,1).flip(dims)`,`Flip the probabilities BACK to original orientation before adding.`],
+      [`(acc/8).argmax(1)`,`Average all 8 soft predictions, then pick the winner. ~1% Dice for free.`]],
+    desc:`A free 8-model ensemble from ONE network: predict on all 2³ axis-flips, un-flip, average the softmax. Helps most at ambiguous class boundaries.`,
+    q:`Why average the <span class="em">softmax probabilities</span> across the 8 flips, not the raw logits or the hard labels?`,
+    a:`Probabilities are calibrated and keep uncertainty, so the average resolves boundary ties cleanly. Logits are less calibrated; hard labels throw away confidence.` },
+
+  { cat:'Tensor Ops', tier:'y', star:true, concept:'F.one_hot + permute(0,4,1,2,3)', anchor:'all scripts · F.one_hot(target, 4).permute(0,4,1,2,3)',
+    code:`t = F.one_hot(target.long(), 4)      # (N,D,H,W,4)\nt = t.permute(0,4,1,2,3).float()     # (N,4,D,H,W)`,
+    lines:[
+      [`F.one_hot(target.long(), 4)`,`Turn each integer label into a 4-slot one-hot vector — class goes to the LAST axis.`],
+      [`# (N,D,H,W,4)`,`So the new class axis lands at the end.`],
+      [`.permute(0,4,1,2,3)`,`Move that class axis to position 1, matching the model's (N,C,D,H,W) prediction.`]],
+    desc:`Loss compares prediction channels to target channels — so the one-hot target's class axis must be permuted from last to position 1.`,
+    q:`After <code class="inl">F.one_hot(target, 4)</code> on a <code class="inl">(N,D,H,W)</code> mask, where is the class axis — and why permute it?`,
+    a:`It's appended last: <code class="inl">(N,D,H,W,4)</code>. The prediction is <code class="inl">(N,4,D,H,W)</code>, so you permute class to dim 1 to align them.` },
+];
+
+const TH_CARDS = [
+  { cat:'Network Basics', tier:'y', star:true, concept:'Why 3x3 kernels (stacking)', anchor:'theory · two 3³ convs = one 5³ receptive field',
+    code:`two stacked 3x3x3  ~  one 5x5x5 reach\nparams: 2*(3^3) = 54   vs   5^3 = 125`,
+    lines:[
+      [`two stacked 3x3x3`,`Run two small convs back-to-back…`],
+      [`~ one 5x5x5 reach`,`…and the second neuron already "sees" a 5-wide region — same context.`],
+      [`54 vs 125 params`,`But two 3³ kernels cost far fewer weights than one 5³ — and add an extra nonlinearity.`]],
+    desc:`Stacking small <span class="em">3³</span> kernels matches a big kernel's receptive field with fewer params and more nonlinearity — why every block uses 3x3x3.`,
+    q:`Two stacked 3³ convs vs one 5³ conv: same receptive field, but what two advantages does the stack have?`,
+    a:`Fewer parameters (54 vs 125) and an extra activation between them — more expressive per parameter.` },
+
+  { cat:'U-Net', tier:'g', star:true, concept:'Why skip connections', anchor:'theory · concat encoder detail into decoder',
+    code:`encoder feature ─────────────┐ (concat)\n   v downsample           ^ upsample\n bottleneck (coarse) ──────────┘`,
+    lines:[
+      [`encoder feature`,`The encoder still holds sharp, high-res boundary info before downsampling destroys it.`],
+      [`bottleneck (coarse)`,`The bottleneck is semantically rich but spatially blurry — it knows WHAT, not exactly WHERE.`],
+      [`(concat)`,`Skip the encoder feature across so the decoder regains the exact edges.`]],
+    desc:`Downsampling trades "where" for "what". Skip connections hand the decoder back the precise boundaries the bottleneck blurred away.`,
+    q:`Why would a U-Net WITHOUT skip connections give blobby, boundary-poor segmentations?`,
+    a:`Fine spatial detail is lost at the bottleneck. Without skips the decoder must hallucinate boundaries from coarse features — edges smear.` },
+
+  { cat:'Residual Learning', tier:'g', star:true, concept:'Residual = gradient highway', anchor:'theory · output = F(x) + x',
+    code:`out = F(x) + x        # forward\nd out/d x = dF/dx + 1  # backward`,
+    lines:[
+      [`out = F(x) + x`,`The block learns a small change F(x) and adds the input straight back.`],
+      [`d out/d x = dF/dx + 1`,`On the way back, that "+1" gives gradients a direct lane to early layers…`],
+      [`even if dF/dx ~ 0`,`…so they never vanish, even through dozens of layers.`]],
+    desc:`The identity shortcut creates a <span class="em">gradient highway</span> (the "+1" in the derivative) — the reason networks deeper than ~20 layers can train at all.`,
+    q:`How does the <code class="inl">+ x</code> term prevent vanishing gradients in deep networks?`,
+    a:`Its derivative is <span class="em">1</span>, so even if <code class="inl">dF/dx</code> shrinks toward zero, gradient still flows straight through the shortcut to earlier layers.` },
+
+  { cat:'Normalization', tier:'y', star:true, concept:'BatchNorm vs InstanceNorm at batch=2', anchor:'theory · S5 BatchNorm vs S1-S4 InstanceNorm',
+    code:`BatchNorm:    mean/var over the BATCH  -> needs batch >= 16\nInstanceNorm: per-sample              -> fine at batch 1-2`,
+    lines:[
+      [`BatchNorm: over the BATCH`,`BN estimates statistics from the whole batch — great when the batch is big.`],
+      [`needs batch >= 16`,`At batch=2 those stats are wildly noisy, and they hurt training.`],
+      [`InstanceNorm: per-sample`,`IN normalizes each volume on its own — batch size is irrelevant.`]],
+    desc:`3D volumes force tiny batches (2 on a V100). BatchNorm's batch statistics get noisy and unreliable; InstanceNorm sidesteps it by normalizing per-sample.`,
+    q:`Script5 (Vanilla, BatchNorm) is the weakest model. How might batch=2 contribute to that?`,
+    a:`BatchNorm's per-batch mean/var are unstable at batch=2, injecting noise into every layer. IN/GN models avoid this — part of why they score higher.` },
+
+  { cat:'Activations', tier:'g', star:true, concept:'Why nonlinearity', anchor:'theory · stacked linear layers collapse to one',
+    code:`W2(W1 . x) = (W2 . W1) . x = W . x    # still linear!`,
+    lines:[
+      [`W2(W1 . x)`,`Stack two linear layers with no activation between…`],
+      [`= (W2 . W1) . x`,`…and the math collapses them into a single matrix.`],
+      [`= W . x`,`So depth bought you nothing. An activation between them breaks the collapse.`]],
+    desc:`Without a nonlinear activation, any stack of layers equals one linear layer — no benefit from depth. ReLU/LeakyReLU is what makes "deep" meaningful.`,
+    q:`Why does removing all activations make a 50-layer network no more powerful than a 1-layer one?`,
+    a:`Composed linear maps are still one linear map (<code class="inl">W2·W1 = W</code>). Only nonlinearity lets layers build complex, non-linear decision boundaries.` },
+
+  { cat:'Evaluation', tier:'g', star:true, concept:'Why foreground-only metrics', anchor:'theory · background ~83% inflates Dice',
+    code:`all-background prediction -> ~83% "accuracy"`,
+    lines:[
+      [`background ~ 83% of voxels`,`The heart is tiny; most of the cube is empty.`],
+      [`all-background -> 83% correct`,`A model that predicts NOTHING already scores huge on naive accuracy.`],
+      [`-> exclude class 0`,`So metrics count only classes 1–3, where the real difficulty lives.`]],
+    desc:`Background dominates the volume, so any background-inclusive score is flattering and insensitive. Foreground-only Dice is the honest measure.`,
+    q:`Why is plain voxel accuracy a useless metric for this segmentation task?`,
+    a:`~83% of voxels are background, so predicting all-background scores ~83% while finding zero cardiac tissue. Foreground Dice exposes that failure.` },
+
+  { cat:'Loss Theory', tier:'y', star:true, concept:'Soft vs hard Dice', anchor:'theory · softmax probs make Dice differentiable',
+    code:`hard Dice: uses argmax  -> not differentiable\nsoft Dice: uses softmax -> gradients flow`,
+    lines:[
+      [`hard Dice: argmax`,`The metric you REPORT uses hard labels — a step function.`],
+      [`not differentiable`,`Steps have zero/undefined gradient — you can't train on them.`],
+      [`soft Dice: softmax p`,`The LOSS swaps in probabilities, so it's smooth and backprop works.`]],
+    desc:`The reported Dice and the Dice loss differ on purpose: training needs the <span class="em">soft</span> (probability) version so gradients exist.`,
+    q:`If Dice is your eval metric, why can't you train by directly minimising <code class="inl">1 − hard_Dice</code>?`,
+    a:`Hard Dice depends on argmax, which has no usable gradient. Soft Dice (softmax probabilities) is differentiable, so <code class="inl">backward()</code> works.` },
+
+  { cat:'Loss Theory', tier:'y', star:true, concept:'CE as gradient stabiliser', anchor:'theory · CE prevents Dice collapse',
+    code:`Dice alone -> can collapse to majority class\n+ 0.2*CE   -> per-voxel gradient everywhere`,
+    lines:[
+      [`Dice alone`,`Overlap loss can get stuck in degenerate solutions early on.`],
+      [`+ 0.2*CE`,`Cross-entropy gives a crisp gradient at EVERY voxel, even where overlap is zero.`],
+      [`-> stable`,`That steady signal keeps training from collapsing onto the easy majority class.`]],
+    desc:`CE isn't there for accuracy — it's the stabiliser. It supplies a reliable per-voxel gradient that Dice lacks when overlap is zero.`,
+    q:`Dice loss can give near-zero gradient when prediction and truth don't overlap at all. How does CE rescue early training?`,
+    a:`CE penalises each wrong voxel probability independently, so there's always a gradient pointing toward the right class — even with zero overlap.` },
+
+  { cat:'Generalization', tier:'b', star:true, concept:'Flat vs sharp minima (EMA/SWA)', anchor:'theory · averaging finds flatter minima',
+    code:`sharp minimum:  tiny shift -> loss spikes  (overfit)\nflat minimum:   tiny shift -> loss steady  (robust)`,
+    lines:[
+      [`sharp minimum`,`A narrow valley fits training data exactly but breaks on slightly new data.`],
+      [`flat minimum`,`A wide basin tolerates small shifts — exactly what new patients look like.`],
+      [`EMA / SWA -> flat`,`Averaging weights over the trajectory settles into the wide basin.`]],
+    desc:`EMA and SWA both push toward <span class="em">flat</span> minima. Flat basins are insensitive to small input shifts, so they generalise to unseen scans far better.`,
+    q:`Why do flat minima generalise better than sharp ones, and how do EMA/SWA reach them?`,
+    a:`New data slightly shifts the loss surface; in a flat basin loss barely moves, so accuracy holds. Weight-averaging (EMA/SWA) centres the model in that basin.` },
+
+  { cat:'Ensemble Theory', tier:'g', star:true, concept:'Why ensembles work', anchor:'theory · uncorrelated errors cancel',
+    code:`if errors uncorrelated:  ensemble_error ~ 1/N`,
+    lines:[
+      [`if errors uncorrelated`,`As long as the models make DIFFERENT mistakes…`],
+      [`ensemble_error ~ 1/N`,`…averaging cancels them, and error drops with more members.`],
+      [`# the catch`,`Identical models share mistakes — averaging clones helps nothing.`]],
+    desc:`Ensembles win only on <span class="em">diversity</span>: if members err independently, averaging cancels mistakes. Hence aug-diversity, multi-scale, multi-seed.`,
+    q:`Script1's ensemble beats its single model by only ~0.0013 Dice. Why so small?`,
+    a:`The members train on the same data, so their errors are <span class="em">correlated</span> — averaging can't cancel shared mistakes. Diminishing returns.` },
+
+  { cat:'Evaluation', tier:'y', star:true, concept:'Dice vs IoU relationship', anchor:'theory · Dice = 2*IoU/(1+IoU)',
+    code:`Dice = 2*IoU / (1 + IoU)\nDice 0.90  <->  IoU 0.818`,
+    lines:[
+      [`Dice = 2*IoU / (1 + IoU)`,`The two metrics are deterministically linked — one implies the other.`],
+      [`Dice >= IoU always`,`Dice is the more forgiving of the two for the same prediction.`],
+      [`0.90 <-> 0.818`,`A Dice of 0.90 is an IoU of 0.818 — IoU punishes errors harder.`]],
+    desc:`Dice and IoU measure the same overlap on different scales: <code class="inl">Dice = 2·IoU/(1+IoU)</code>. Dice is always ≥ IoU.`,
+    q:`Your IoU is 0.818. What's the Dice — and which metric is stricter?`,
+    a:`<code class="inl">2·0.818/1.818 ≈ 0.90</code>. <span class="em">IoU</span> is stricter — it penalises the same errors more than Dice.` },
+
+  { cat:'Class Imbalance', tier:'g', star:true, concept:'The imbalance problem', anchor:'theory · PA class ~ 0.55% of voxels',
+    code:`background ~83%  ·  aorta  ·  chambers  ·  PA ~0.55%`,
+    lines:[
+      [`background ~83%`,`Most voxels are empty.`],
+      [`PA ~0.55%`,`The pulmonary artery is a sliver — the rarest, thinnest class.`],
+      [`-> Dice + Tversky + focal`,`Count-based losses ignore PA; overlap-based + focal losses force the net to care.`]],
+    desc:`Class 3 (PA) is ~0.55% of voxels — why it's the hardest class and the lowest Dice. The loss stack (Dice/Tversky/focal) is the imbalance defence.`,
+    q:`Why is the pulmonary artery (class 3) consistently the lowest-Dice structure across all 6 models?`,
+    a:`It's the smallest/thinnest class (~0.55% of voxels). Few examples + tiny structure = hard to learn and easy to lose at the boundary.` },
+
+  { cat:'Resampling', tier:'g', star:true, concept:'Why not linear for labels', anchor:'theory · interpolating labels invents classes',
+    code:`linear( class 1 , class 3 ) = class 2   <- fabricated`,
+    lines:[
+      [`linear(class 1, class 3)`,`Average two neighbouring labels during resize…`],
+      [`= class 2`,`…and you get a "2" — a real but WRONG structure that was never there.`],
+      [`-> use order=0`,`Nearest-neighbour copies one real label; it can't invent in-betweens.`]],
+    desc:`Labels are categories, not quantities — averaging them is meaningless and fabricates classes. The mirror of why images <span class="em">need</span> smooth interpolation.`,
+    q:`Images use linear interpolation; masks must use nearest. State the one-sentence reason for each.`,
+    a:`Images are continuous, so smoothing avoids blocky artifacts; labels are discrete, so any averaging invents nonexistent intermediate classes.` },
+
+  { cat:'Deep Supervision', tier:'b', star:true, concept:'Why deep supervision', anchor:'theory · aux heads weights (1.0, 0.5, 0.25, 0.125)',
+    code:`loss = 1.0*main + 0.5*aux2 + 0.25*aux3 + 0.125*aux4`,
+    lines:[
+      [`1.0*main`,`The final output carries the full loss weight — it's what you report.`],
+      [`+ 0.5*aux2 + 0.25*aux3 ...`,`Intermediate decoder levels get their own (smaller) loss too.`],
+      [`# why`,`That injects gradient directly into deep layers, so they learn useful features early instead of waiting for signal to trickle back.`]],
+    desc:`Auxiliary heads at intermediate decoder levels give early layers a direct gradient — combats vanishing gradients and speeds feature learning. Weights decay by depth.`,
+    q:`Deep supervision is training-only. Why are the aux heads dropped at inference?`,
+    a:`They exist purely to shove gradient into deep layers during training. At test time only the full-resolution main output matters — aux heads add cost, no benefit.` },
+];
+
+const CARDS = [
+  ...MI_CARDS.map(c=>({...c, layer:'mi'})),
+  ...PT_CARDS.map(c=>({...c, layer:'pt'})),
+  ...TH_CARDS.map(c=>({...c, layer:'th'})),
+];
+
+const layerMeta = { mi:{emoji:'🩻',name:'MedImg'}, pt:{emoji:'🔥',name:'PyTorch'}, th:{emoji:'🧠',name:'Theory'} };
+const stage=document.getElementById('stage'), counter=document.getElementById('counter'),
+      posEl=document.getElementById('pos'), barFill=document.getElementById('barFill'),
+      prevBtn=document.getElementById('prev'), nextBtn=document.getElementById('next'),
+      catSel=document.getElementById('catSel');
+const tierClass={g:'t-g',y:'t-y',b:'t-b'}, tierLabel={g:'🟢 Fundamental',y:'🟡 Important',b:'🔵 Advanced'},
+      preTier={g:'tl-g',y:'tl-y',b:'tl-b'};
+let layerFilter='all', tierFilter='all', catFilter='all', i=0;
+
+function rebuildCats(){
+  const cats=[...new Set(CARDS.filter(c=>layerFilter==='all'||c.layer===layerFilter).map(c=>c.cat))];
+  catSel.innerHTML='<option value="all">All categories</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  catFilter='all';
+}
+function list(){ return CARDS.filter(c=>
+  (layerFilter==='all'||c.layer===layerFilter)&&
+  (tierFilter==='all'||c.tier===tierFilter)&&
+  (catFilter==='all'||c.cat===catFilter)); }
+
+function render(){
+  const L=list();
+  if(!L.length){ stage.innerHTML='<div class="card">No cards match this filter.</div>';
+    counter.textContent='0 / 0'; posEl.textContent='0 / 0'; barFill.style.width='0';
+    prevBtn.disabled=nextBtn.disabled=true; return; }
+  i=Math.max(0,Math.min(i,L.length-1));
+  const c=L[i], lm=layerMeta[c.layer];
+  const card=document.createElement('div'); card.className='card';
+
+  const meta=document.createElement('div'); meta.className='meta';
+  meta.innerHTML='<span class="cat">'+lm.emoji+' '+lm.name+' · '+c.cat+'</span><span class="spacer"></span>'+
+    (c.star?'<span class="star">★ used here</span>':'')+
+    '<span class="tier '+tierClass[c.tier]+'">'+tierLabel[c.tier]+'</span>';
+  card.appendChild(meta);
+
+  const h2=document.createElement('h2'); h2.textContent=c.concept; card.appendChild(h2);
+  const an=document.createElement('div'); an.className='anchor'; an.innerHTML='📍 '+c.anchor.replace('·','<b>·</b>'); card.appendChild(an);
+
+  if(c.code){ const pre=document.createElement('pre'); pre.className=preTier[c.tier];
+    const code=document.createElement('code'); code.textContent=c.code; pre.appendChild(code); card.appendChild(pre); }
+
+  if(c.lines && c.lines.length){
+    const walk=document.createElement('div'); walk.className='walk';
+    const lbl=document.createElement('div'); lbl.className='lbl'; lbl.textContent='📖 Read it like a story'; walk.appendChild(lbl);
+    c.lines.forEach(([codeFrag, say])=>{
+      const row=document.createElement('div'); row.className='wline';
+      const wc=document.createElement('span'); wc.className='wcode'; wc.textContent=codeFrag;
+      const ws=document.createElement('span'); ws.className='wsay'; ws.textContent=say;
+      row.appendChild(wc); row.appendChild(ws); walk.appendChild(row);
+    });
+    card.appendChild(walk);
+  }
+
+  const d=document.createElement('div'); d.className='desc';
+  d.innerHTML='<div class="lbl">In one line</div><p>'+c.desc+'</p>'; card.appendChild(d);
+
+  const quiz=document.createElement('div'); quiz.className='quiz';
+  quiz.innerHTML='<div class="lbl">✍️ Practice</div><div class="qtext">'+c.q+'</div>'+
+    '<button class="reveal">Reveal answer</button><div class="answer">'+c.a+'</div>';
+  const btn=quiz.querySelector('.reveal'), ans=quiz.querySelector('.answer');
+  btn.onclick=()=>{ans.classList.toggle('show'); btn.textContent=ans.classList.contains('show')?'Hide answer':'Reveal answer';};
+  card.appendChild(quiz);
+
+  stage.innerHTML=''; stage.appendChild(card);
+  counter.textContent=(i+1)+' / '+L.length;
+  posEl.textContent=(i+1)+' / '+L.length;
+  barFill.style.width=((i+1)/L.length*100)+'%';
+  prevBtn.disabled=i===0; nextBtn.disabled=i===L.length-1;
+}
+function go(n){ i=n; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+prevBtn.onclick=()=>go(i-1); nextBtn.onclick=()=>go(i+1);
+catSel.onchange=()=>{catFilter=catSel.value; i=0; render();};
+document.querySelectorAll('.chip.layer').forEach(ch=>ch.onclick=()=>{
+  document.querySelectorAll('.chip.layer').forEach(x=>x.classList.remove('on')); ch.classList.add('on');
+  layerFilter=ch.dataset.layer; rebuildCats(); i=0; render();
+});
+document.querySelectorAll('.chip[data-tier]').forEach(ch=>ch.onclick=()=>{
+  document.querySelectorAll('.chip[data-tier]').forEach(x=>x.classList.remove('on')); ch.classList.add('on');
+  tierFilter=ch.dataset.tier; i=0; render();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'&&!nextBtn.disabled) go(i+1);
+  else if(e.key==='ArrowLeft'&&!prevBtn.disabled) go(i-1);
+  else if(e.key==='r'||e.key==='R'){const b=document.querySelector('.reveal'); if(b) b.click();}
+});
+rebuildCats(); render();
+</script>
+</body>
+</html>
